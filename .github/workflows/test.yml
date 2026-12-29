@@ -1,0 +1,20 @@
+name: Studio checks
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --check '*.mjs' '*.jsx' style.css
+      - run: npm test
+      - run: npm run build
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: |
+          npm start &
+          curl --retry 15 --retry-connrefused --retry-delay 1 -f http://localhost:3000/api/v1/health
+          CHROMIUM='' python smoke.py
